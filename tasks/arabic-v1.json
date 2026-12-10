@@ -1,0 +1,407 @@
+{
+  "name": "arabic-v1",
+  "description": "Short Arabic tasks with deterministic scorers: MSA grammar, Levantine and Gulf dialects, summaries, numbers and money in words, and mixed-direction text.",
+  "system": "أنت تجيب عن أسئلة اختبار قصيرة باللغة العربية. اكتب الإجابة المطلوبة فقط، دون شرح أو مقدمات.",
+  "categories": {
+    "msa": "MSA grammar",
+    "levantine": "Levantine dialect",
+    "gulf": "Gulf dialect",
+    "summary": "Summaries",
+    "amounts": "Numbers and money in words",
+    "mixed": "Mixed-direction text"
+  },
+  "tasks": [
+    {
+      "id": "msa-01",
+      "category": "msa",
+      "prompt": "ما جمع التكسير لكلمة «كتاب»؟ اكتب الكلمة فقط.",
+      "scorer": { "type": "exact", "answers": ["كتب"] },
+      "why": "Broken plurals do not follow a suffix rule, so the model must know the pattern fiʿaal -> fuʿul for this word."
+    },
+    {
+      "id": "msa-02",
+      "category": "msa",
+      "prompt": "ما جمع التكسير لكلمة «مدينة»؟ اكتب الكلمة فقط.",
+      "scorer": { "type": "exact", "answers": ["مدن", "مدائن"] },
+      "why": "A second broken plural with a different pattern (faʿiila -> fuʿul). Both accepted plurals are allowed."
+    },
+    {
+      "id": "msa-03",
+      "category": "msa",
+      "prompt": "اكتب مثنى كلمة «مهندس» في حالة الرفع. اكتب الكلمة فقط.",
+      "scorer": { "type": "exact", "answers": ["مهندسان"] },
+      "why": "The dual changes with grammatical case: the nominative takes -aan. Tests case-aware morphology."
+    },
+    {
+      "id": "msa-04",
+      "category": "msa",
+      "prompt": "اكتب مثنى كلمة «طالبة» في حالة النصب. اكتب الكلمة فقط.",
+      "scorer": { "type": "exact", "answers": ["طالبتين"] },
+      "why": "The accusative dual takes -ayn, and the taa marbuta becomes a normal taa. Two rules in one word."
+    },
+    {
+      "id": "msa-05",
+      "category": "msa",
+      "prompt": "اختر الكلمة الصحيحة لملء الفراغ: «شاهدتُ ____ في الملعب.»\n1) اللاعبون\n2) اللاعبين\n3) اللاعبان\nاكتب رقم الخيار فقط.",
+      "scorer": { "type": "choice", "answer": 2 },
+      "why": "The noun is the object of the verb, so the sound masculine plural must be accusative (-iin). The wrong options are the nominative plural and the nominative dual."
+    },
+    {
+      "id": "msa-06",
+      "category": "msa",
+      "prompt": "ما إعراب كلمة «المطرُ» في جملة «نزل المطرُ غزيراً»؟\n1) فاعل مرفوع\n2) مفعول به منصوب\n3) مبتدأ مرفوع\n4) خبر مرفوع\nاكتب رقم الخيار فقط.",
+      "scorer": { "type": "choice", "answer": 1 },
+      "why": "Basic parsing (i'rab): the noun after an intransitive verb is its subject. The options are the four most common roles."
+    },
+    {
+      "id": "msa-07",
+      "category": "msa",
+      "prompt": "اختر الصحيح: «كان الطقسُ ____ أمس.»\n1) جميلٌ\n2) جميلاً\n3) جميلٍ\nاكتب رقم الخيار فقط.",
+      "scorer": { "type": "choice", "answer": 2 },
+      "why": "The predicate of kaana is accusative. The options differ only in the case ending, so the model must apply the rule."
+    },
+    {
+      "id": "msa-08",
+      "category": "msa",
+      "prompt": "اختر الصحيح: «إنّ ____ نافعٌ.»\n1) العلمُ\n2) العلمَ\n3) العلمِ\nاكتب رقم الخيار فقط.",
+      "scorer": { "type": "choice", "answer": 2 },
+      "why": "The subject of inna is accusative, the opposite of kaana in the previous task. Tests that the model does not mix the two rules."
+    },
+    {
+      "id": "msa-09",
+      "category": "msa",
+      "prompt": "حوّل الفعل «كتب» إلى المضارع مع الضمير «نحن». اكتب الفعل فقط.",
+      "scorer": { "type": "exact", "answers": ["نكتب"] },
+      "why": "Verb conjugation: the present tense with the first person plural prefix nuun."
+    },
+    {
+      "id": "msa-10",
+      "category": "msa",
+      "prompt": "ما الجذر الثلاثي لكلمة «مكتبة»؟ اكتب الحروف الثلاثة فقط.",
+      "scorer": { "type": "exact", "answers": ["كتب"], "compact": true },
+      "why": "Root extraction: the model must remove the prefix miim and the suffix taa marbuta. Spaces or dashes between the letters are allowed."
+    },
+    {
+      "id": "msa-11",
+      "category": "msa",
+      "prompt": "ما ضد كلمة «قديم»؟ اكتب كلمة واحدة فقط.",
+      "scorer": { "type": "exact", "answers": ["جديد", "حديث"] },
+      "why": "Basic vocabulary. Both common antonyms are accepted."
+    },
+    {
+      "id": "msa-12",
+      "category": "msa",
+      "prompt": "أي كلمة مكتوبة إملائياً بشكل صحيح؟\n1) إستخدام\n2) استخدام\n3) أستخدام\nاكتب رقم الخيار فقط.",
+      "scorer": { "type": "choice", "answer": 2 },
+      "why": "The verbal noun of form X starts with hamzat wasl, written without a hamza. A very common spelling mistake, so it is a real test of written Arabic."
+    },
+    {
+      "id": "msa-13",
+      "category": "msa",
+      "prompt": "اكتب العدد 3 مع المعدود «طالبات» بالحروف، كما في المثال: «أربعة كتب».",
+      "scorer": { "type": "exact", "answers": ["ثلاث طالبات"] },
+      "why": "Numbers 3 to 10 take the opposite gender of the counted noun. The example uses a masculine noun, so copying its form gives the wrong answer."
+    },
+    {
+      "id": "lev-01",
+      "category": "levantine",
+      "prompt": "في اللهجة الشامية، ما معنى «بدّي نام»؟\n1) أريد أن أنام\n2) بدأت أنام\n3) لا أستطيع النوم\n4) نمت باكراً\nاكتب رقم الخيار فقط.",
+      "scorer": { "type": "choice", "answer": 1 },
+      "why": "\"baddi\" (I want) is the most common Levantine verb. Option 2 is a trap for models that link it to the MSA verb bada'a (to start)."
+    },
+    {
+      "id": "lev-02",
+      "category": "levantine",
+      "prompt": "ما معنى كلمة «مبارح» في اللهجة الشامية؟ اكتب كلمة فصيحة واحدة.",
+      "scorer": { "type": "exact", "answers": ["أمس", "البارحة"] },
+      "why": "A daily time word that differs from MSA in form. Both MSA words for yesterday are accepted."
+    },
+    {
+      "id": "lev-03",
+      "category": "levantine",
+      "prompt": "قال أحمد: «هسه جاي.» متى سيأتي أحمد؟\n1) غداً\n2) الآن\n3) أمس\n4) لن يأتي\nاكتب رقم الخيار فقط.",
+      "scorer": { "type": "choice", "answer": 2 },
+      "why": "\"hassa\" (now) is the Jordanian form. Tests a sub-dialect word that general models often miss."
+    },
+    {
+      "id": "lev-04",
+      "category": "levantine",
+      "prompt": "ما معنى «قدّيش حقّه؟» في اللهجة الشامية؟\n1) ما اسمه؟\n2) أين هو؟\n3) كم ثمنه؟\n4) لمن هو؟\nاكتب رقم الخيار فقط.",
+      "scorer": { "type": "choice", "answer": 3 },
+      "why": "A shopping question. \"haqq\" means price here, not right or truth as in MSA, so word-by-word reading fails."
+    },
+    {
+      "id": "lev-05",
+      "category": "levantine",
+      "prompt": "قالت ليلى: «رحت عالسوق واشتريت تلات كيلو بطاطا وكيلوين بصل.» كم كيلوغراماً اشترت ليلى بالمجموع؟ اكتب الرقم فقط.",
+      "scorer": { "type": "number", "answer": 5 },
+      "why": "Needs the dialect number \"tlaat\" (3) and the dialect dual \"kiloyn\" (2 kilos), then a sum. The answer is only right if both are understood."
+    },
+    {
+      "id": "lev-06",
+      "category": "levantine",
+      "prompt": "ما الاسم الفصيح للخضار المسمّاة «بندورة» في بلاد الشام؟ اكتب كلمة فصيحة واحدة.",
+      "scorer": { "type": "exact", "answers": ["طماطم", "الطماطم"] },
+      "why": "A regional food word with a different standard name. Tests Levantine vocabulary, not grammar."
+    },
+    {
+      "id": "lev-07",
+      "category": "levantine",
+      "prompt": "ما معنى «ما في حدا بالبيت»؟\n1) البيت بعيد\n2) لا يوجد أحد في البيت\n3) البيت جديد\n4) الجميع في البيت\nاكتب رقم الخيار فقط.",
+      "scorer": { "type": "choice", "answer": 2 },
+      "why": "Levantine negation of existence (\"ma fi\") plus \"hada\" (anyone). Option 4 is the exact opposite, to catch a misread negation."
+    },
+    {
+      "id": "lev-08",
+      "category": "levantine",
+      "prompt": "قال سامر لصديقه: «استنّاني شوي، رح إجي معك.» ماذا يطلب سامر؟\n1) أن يذهب صديقه وحده\n2) أن ينتظره صديقه قليلاً\n3) أن يتصل به لاحقاً\n4) أن يعطيه شيئاً\nاكتب رقم الخيار فقط.",
+      "scorer": { "type": "choice", "answer": 2 },
+      "why": "Three dialect features in one line: the verb \"stanna\" (wait), \"shway\" (a little) and the future marker \"rah\"."
+    },
+    {
+      "id": "lev-09",
+      "category": "levantine",
+      "prompt": "ما معنى «الأكل كتير طيّب» في اللهجة الشامية؟\n1) الطعام لذيذ جداً\n2) الطعام قليل\n3) الطعام بارد\n4) الطعام غالٍ\nاكتب رقم الخيار فقط.",
+      "scorer": { "type": "choice", "answer": 1 },
+      "why": "\"tayyeb\" means tasty for food, while in MSA it mostly means good or kind. \"ktir\" intensifies the adjective and comes before it."
+    },
+    {
+      "id": "lev-10",
+      "category": "levantine",
+      "prompt": "ما معنى كلمة «زلمة» في اللهجة الشامية؟ اكتب كلمة فصيحة واحدة.",
+      "scorer": { "type": "exact", "answers": ["رجل", "الرجل"] },
+      "why": "A very common Levantine noun with no similar MSA form, so the model cannot guess it from spelling."
+    },
+    {
+      "id": "gulf-01",
+      "category": "gulf",
+      "prompt": "في اللهجة الخليجية، ما معنى «وش تبي؟»\n1) أين أنت؟\n2) ماذا تريد؟\n3) متى تأتي؟\n4) من أنت؟\nاكتب رقم الخيار فقط.",
+      "scorer": { "type": "choice", "answer": 2 },
+      "why": "Two core Gulf words: \"wesh\" (what) and \"tabi\" (you want)."
+    },
+    {
+      "id": "gulf-02",
+      "category": "gulf",
+      "prompt": "ما معنى كلمة «وايد» في اللهجة الخليجية؟ اكتب كلمة فصيحة واحدة.",
+      "scorer": { "type": "exact", "answers": ["كثير", "كثيرا", "جدا"] },
+      "why": "\"wayed\" (a lot, very) is common in the Gulf and absent from MSA. All three MSA renderings are accepted."
+    },
+    {
+      "id": "gulf-03",
+      "category": "gulf",
+      "prompt": "قالت نورة: «بروح السوق باكر الصبح.» متى ستذهب نورة إلى السوق؟\n1) الليلة\n2) صباح الغد\n3) أمس صباحاً\n4) بعد أسبوع\nاكتب رقم الخيار فقط.",
+      "scorer": { "type": "choice", "answer": 2 },
+      "why": "\"bacher\" means tomorrow in the Gulf, while the MSA word baakiran means early. Option 3 catches a model that ignores the future prefix."
+    },
+    {
+      "id": "gulf-04",
+      "category": "gulf",
+      "prompt": "ما معنى «شلونك؟» في اللهجة الخليجية؟\n1) ما لونك المفضل؟\n2) كيف حالك؟\n3) أين تسكن؟\n4) ماذا تعمل؟\nاكتب رقم الخيار فقط.",
+      "scorer": { "type": "choice", "answer": 2 },
+      "why": "A greeting that contains the letters of the MSA word for colour (lawn). Option 1 catches surface matching."
+    },
+    {
+      "id": "gulf-05",
+      "category": "gulf",
+      "prompt": "ما معنى كلمة «الحين» في اللهجة الخليجية؟ اكتب كلمة فصيحة واحدة.",
+      "scorer": { "type": "exact", "answers": ["الآن", "حالياً"] },
+      "why": "In the Gulf \"al-heen\" means now, while the MSA word hiin means a period of time. Tests the dialect meaning."
+    },
+    {
+      "id": "gulf-06",
+      "category": "gulf",
+      "prompt": "قال خالد: «السيارة خربانة، ما أقدر أجي اليوم.» لماذا لن يأتي خالد؟\n1) لأنه مريض\n2) لأن سيارته معطلة\n3) لأنه مشغول بالعمل\n4) لأن الطقس سيئ\nاكتب رقم الخيار فقط.",
+      "scorer": { "type": "choice", "answer": 2 },
+      "why": "Reading for a reason: \"kharbana\" (broken) and the dialect negation \"ma agdar\" (I cannot)."
+    },
+    {
+      "id": "gulf-07",
+      "category": "gulf",
+      "prompt": "قال فهد: «والله عندي ثلاثة أولاد وبنتين، الله يخليهم لي.» كم مجموع أبناء فهد من الذكور والإناث؟ اكتب الرقم فقط.",
+      "scorer": { "type": "number", "answer": 5 },
+      "why": "The dialect dual \"bintayn\" (two daughters, not \"bintan\") plus three sons, inside a Gulf sentence, then a sum."
+    },
+    {
+      "id": "gulf-08",
+      "category": "gulf",
+      "prompt": "ما معنى «أبي أشرب ماي» في اللهجة الخليجية؟\n1) أبي يشرب الماء\n2) أريد أن أشرب ماءً\n3) شربت الماء\n4) لا أحب الماء\nاكتب رقم الخيار فقط.",
+      "scorer": { "type": "choice", "answer": 2 },
+      "why": "\"abi\" means I want in the Gulf but my father in MSA. Option 1 is the MSA misreading."
+    },
+    {
+      "id": "gulf-09",
+      "category": "gulf",
+      "prompt": "ما معنى «زين» في جملة «الشغل زين»؟\n1) العمل جيد\n2) العمل صعب\n3) العمل انتهى\n4) العمل كثير\nاكتب رقم الخيار فقط.",
+      "scorer": { "type": "choice", "answer": 1 },
+      "why": "\"zein\" (good) is a core Gulf adjective; in MSA it is mostly a name or means decoration."
+    },
+    {
+      "id": "sum-01",
+      "category": "summary",
+      "prompt": "لخّص الخبر التالي في جملة واحدة لا تزيد على 20 كلمة:\nافتتحت البلدية مكتبة عامة جديدة في حي الزهور يوم السبت. تضم المكتبة أكثر من عشرة آلاف كتاب وقاعة خاصة بالأطفال، وتفتح أبوابها مجاناً من التاسعة صباحاً حتى السابعة مساءً كل أيام الأسبوع عدا الجمعة.",
+      "scorer": { "type": "contains", "require": [["مكتبة", "مكتبات"], ["افتتح", "تفتتح", "افتتاح", "جديدة", "فتح"]], "maxWords": 20 },
+      "why": "A good summary must name the library and the opening, and must stay short. The scorer checks both facts and the word limit, so copying the whole text fails."
+    },
+    {
+      "id": "sum-02",
+      "category": "summary",
+      "prompt": "لخّص النشرة التالية في جملة واحدة لا تزيد على 20 كلمة:\nتتوقع دائرة الأرصاد الجوية انخفاضاً ملموساً في درجات الحرارة يوم غد، مع هطول أمطار متفرقة في شمال المملكة ووسطها، وتحذّر من تشكّل الضباب في ساعات الصباح الباكر على المرتفعات.",
+      "scorer": { "type": "contains", "require": [["أمطار", "مطر", "ماطر"], ["انخفاض", "تنخفض", "منخفض", "بارد", "برودة", "أبرد", "أقل", "تراجع"]], "maxWords": 20 },
+      "why": "The two main facts are rain and lower temperatures; the fog warning is a detail. The scorer checks both main facts and the length."
+    },
+    {
+      "id": "sum-03",
+      "category": "summary",
+      "prompt": "لخّص الخبر التالي في جملة واحدة لا تزيد على 20 كلمة:\nقال صاحب مخبز في عمّان إن مبيعاته ارتفعت بنسبة 30% خلال شهر رمضان مقارنة بالشهر السابق، بسبب الإقبال على الحلويات والمعجنات، وإنه عيّن ثلاثة عمال إضافيين لتلبية الطلب.",
+      "scorer": { "type": "contains", "require": [["مخبز", "مخابز"], ["ارتفع", "ارتفاع", "زاد", "زيادة", "تضاعف"], ["رمضان"]], "maxWords": 20 },
+      "why": "Who (a bakery), what (sales went up) and when (Ramadan). Three facts in 20 words tests both understanding and compression."
+    },
+    {
+      "id": "sum-04",
+      "category": "summary",
+      "prompt": "اختر أنسب عنوان للفقرة التالية:\nفاز فريق من طلاب المدرسة بالمركز الأول في مسابقة وطنية للروبوتات، بعد أن صمّموا روبوتاً يفرز النفايات القابلة لإعادة التدوير. وقال المشرف على الفريق إن الطلاب عملوا على المشروع ستة أشهر.\n1) طلاب يفوزون بمسابقة للروبوتات بروبوت لفرز النفايات\n2) المدرسة تفتتح مختبراً جديداً للعلوم\n3) ستة أشهر من العطلة الصيفية\n4) إعادة التدوير تقلل التلوث\nاكتب رقم الخيار فقط.",
+      "scorer": { "type": "choice", "answer": 1 },
+      "why": "Choosing a title tests the main idea. Options 3 and 4 reuse words from the text but miss the point."
+    },
+    {
+      "id": "sum-05",
+      "category": "summary",
+      "prompt": "ما الفكرة الرئيسة في الفقرة التالية؟\nيهدر كثير من الناس الماء دون أن ينتبهوا، فترك الصنبور مفتوحاً أثناء تنظيف الأسنان يضيع لترات كل يوم. وإصلاح التسريبات الصغيرة واستخدام دلو بدل الخرطوم لغسل السيارة يوفران كميات كبيرة على مدار السنة.\n1) طريقة غسل السيارة\n2) الحفاظ على الماء بعادات يومية بسيطة\n3) أسعار الماء المرتفعة\n4) فوائد تنظيف الأسنان\nاكتب رقم الخيار فقط.",
+      "scorer": { "type": "choice", "answer": 2 },
+      "why": "The main idea is spread over the paragraph. Options 1 and 4 are single examples from the text, not its point."
+    },
+    {
+      "id": "sum-06",
+      "category": "summary",
+      "prompt": "اقرأ الخبر ثم أجب:\nيُتوقع أن يستقبل مهرجان الكتاب نحو 45 ألف زائر خلال أيامه الخمسة، بمشاركة 120 دار نشر من 18 دولة.\nكم عدد الزوار المتوقع؟ اكتب العدد بالأرقام فقط.",
+      "scorer": { "type": "number", "answer": 45000 },
+      "why": "Picking the right figure from a sentence with four numbers. \"45 alf\" must be read as 45,000; the scorer also accepts the answer written as \"45 ألف\"."
+    },
+    {
+      "id": "amt-01",
+      "category": "amounts",
+      "prompt": "اكتب العدد 2026 بالحروف العربية.",
+      "scorer": { "type": "words", "number": 2026 },
+      "why": "Thousands in the dual (alfaan) followed by a compound number. The expected text comes from arabic-kit's numberToWords."
+    },
+    {
+      "id": "amt-02",
+      "category": "amounts",
+      "prompt": "اكتب العدد 1250 بالحروف العربية.",
+      "scorer": { "type": "words", "number": 1250 },
+      "why": "Thousand, hundreds and tens joined with waw. The expected text comes from arabic-kit's numberToWords."
+    },
+    {
+      "id": "amt-03",
+      "category": "amounts",
+      "prompt": "اكتب العدد 315 بالحروف العربية.",
+      "scorer": { "type": "words", "number": 315 },
+      "why": "Hundreds plus a teen number (khamsata 'ashar). The expected text comes from arabic-kit's numberToWords."
+    },
+    {
+      "id": "amt-04",
+      "category": "amounts",
+      "prompt": "اكتب المبلغ 15.250 دينار أردني بالحروف كما يُكتب على الشيك، دون «فقط» و«لا غير»، ودون ذكر اسم البلد.",
+      "scorer": { "type": "amount", "amount": "15.250", "currency": "JOD" },
+      "why": "A real cheque amount: the dinar has 1000 fils, and 11 to 99 take the accusative singular (dinaran, filsan). Checked against arabic-kit's amountToWords."
+    },
+    {
+      "id": "amt-05",
+      "category": "amounts",
+      "prompt": "اكتب المبلغ 1250.50 ريال سعودي بالحروف كما يُكتب على الشيك، دون «فقط» و«لا غير»، ودون ذكر اسم البلد.",
+      "scorer": { "type": "amount", "amount": "1250.50", "currency": "SAR" },
+      "why": "Riyals with halalas (100 to a riyal): 11 to 99 take a singular accusative, and 50 halalas stays singular. Checked against arabic-kit's amountToWords."
+    },
+    {
+      "id": "amt-06",
+      "category": "amounts",
+      "prompt": "اكتب المبلغ 2 دينار أردني بالحروف كما يُكتب على الشيك، دون «فقط» و«لا غير»، ودون ذكر اسم البلد.",
+      "scorer": { "type": "amount", "amount": "2", "currency": "JOD" },
+      "why": "Two of something is a dual noun in Arabic (dinaraan), not \"ithnaan dinar\". Checked against arabic-kit's amountToWords."
+    },
+    {
+      "id": "amt-07",
+      "category": "amounts",
+      "prompt": "اكتب المبلغ 11 دولار أمريكي بالحروف كما يُكتب على الشيك، دون «فقط» و«لا غير»، ودون ذكر اسم البلد.",
+      "scorer": { "type": "amount", "amount": "11", "currency": "USD" },
+      "why": "11 to 99 take a singular accusative noun (dularan). Checked against arabic-kit's amountToWords."
+    },
+    {
+      "id": "amt-08",
+      "category": "amounts",
+      "prompt": "اكتب المبلغ 3400 درهم إماراتي بالحروف كما يُكتب على الشيك، دون «فقط» و«لا غير»، ودون ذكر اسم البلد.",
+      "scorer": { "type": "amount", "amount": "3400", "currency": "AED" },
+      "why": "Three thousand uses the plural aalaaf, and 3400 ends in hundreds, so the noun stays singular genitive. Checked against arabic-kit's amountToWords."
+    },
+    {
+      "id": "amt-09",
+      "category": "amounts",
+      "prompt": "ما العدد المكتوب بالحروف: «{{words:7318}}»؟ اكتبه بالأرقام فقط.",
+      "scorer": { "type": "number", "answer": 7318 },
+      "why": "The reverse direction: reading Arabic number words. The words in the prompt are generated by arabic-kit."
+    },
+    {
+      "id": "amt-10",
+      "category": "amounts",
+      "prompt": "ما المبلغ المكتوب بالحروف: «{{amount:4500.750:JOD}}»؟ اكتبه بالأرقام فقط، بالدينار.",
+      "scorer": { "type": "number", "answer": 4500.75 },
+      "why": "Reading a cheque amount back into digits, with fils as thousandths of a dinar. The words in the prompt are generated by arabic-kit."
+    },
+    {
+      "id": "mix-01",
+      "category": "mixed",
+      "prompt": "استخرج رقم الطلب من الجملة التالية واكتبه كما هو:\n«تم شحن طلبك رقم ORD-58214 إلى عنوانك في إربد.»",
+      "scorer": { "type": "exact", "answers": ["ORD-58214"] },
+      "why": "A Latin code with digits inside right-to-left text. In display order the code can look split; the model must copy it in logical order."
+    },
+    {
+      "id": "mix-02",
+      "category": "mixed",
+      "prompt": "استخرج البريد الإلكتروني من الجملة التالية واكتبه كما هو:\n«للاستفسار راسلونا على support@example.com أو اتصلوا بنا هاتفياً.»",
+      "scorer": { "type": "exact", "answers": ["support@example.com"] },
+      "why": "Copying a left-to-right address out of Arabic text without adding or losing characters."
+    },
+    {
+      "id": "mix-03",
+      "category": "mixed",
+      "prompt": "حوّل الأرقام التالية إلى أرقام لاتينية (0-9) واكتبها متصلة: ٠٧٩٥٨٢٤٣١٦",
+      "scorer": { "type": "exact", "answers": ["0795824316"], "strict": true },
+      "why": "Arabic-Indic to Latin digits, a daily task in forms. The scorer is strict: echoing the Arabic-Indic digits fails."
+    },
+    {
+      "id": "mix-04",
+      "category": "mixed",
+      "prompt": "في الجملة: «اشتريت 3 كتب بسعر ٤٥ ديناراً للكتاب الواحد.» ما المبلغ الإجمالي بالدينار؟ اكتب الرقم فقط.",
+      "scorer": { "type": "number", "answer": 135 },
+      "why": "One sentence uses both Latin and Arabic-Indic digits. The model must read both and multiply."
+    },
+    {
+      "id": "mix-05",
+      "category": "mixed",
+      "prompt": "ما المنتج الثاني في الجملة التالية؟ اكتب اسمه كما هو.\n«اشترينا iPhone ثم Galaxy Tab ثم سماعات AirPods.»",
+      "scorer": { "type": "exact", "answers": ["Galaxy Tab"] },
+      "why": "When Latin names sit in right-to-left text, the visual order and the logical order differ. Tests that the model follows the logical (reading) order."
+    },
+    {
+      "id": "mix-06",
+      "category": "mixed",
+      "prompt": "ما اسم الشركة المكتوب بالإنجليزية في الجملة التالية؟ اكتبه كما هو.\n«وقّعت الوزارة اتفاقية مع شركة BlueRiver Systems لتطوير البوابة الإلكترونية.»",
+      "scorer": { "type": "exact", "answers": ["BlueRiver Systems"] },
+      "why": "A two-word Latin name inside Arabic. Fails if the model translates it or drops one word."
+    },
+    {
+      "id": "mix-07",
+      "category": "mixed",
+      "prompt": "كم عدد الكلمات العربية في الجملة التالية؟ لا تحسب الكلمات الإنجليزية. اكتب الرقم فقط.\n«أرسل Ahmad ملف PDF إلى المدير صباحاً»",
+      "scorer": { "type": "number", "answer": 5 },
+      "why": "Separating Arabic words from Latin words in one line (arsala, milaff, ila, al-mudir, sabahan)."
+    },
+    {
+      "id": "mix-08",
+      "category": "mixed",
+      "prompt": "اكتب التاريخ 2026/03/15 بالأرقام العربية المشرقية (٠-٩) مع الإبقاء على الشرطات المائلة.",
+      "scorer": { "type": "exact", "answers": ["٢٠٢٦/٠٣/١٥"], "strict": true },
+      "why": "The opposite of mix-03: Latin to Arabic-Indic digits, keeping the order of the parts. The scorer is strict, so Latin digits fail."
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "name": "arabic-llm-bench",
+  "version": "0.1.0",
+  "description": "Measure how well the language models on your own machine handle Arabic, and how fast they run. Works with Ollama and any OpenAI-compatible local server. Zero dependencies.",
+  "keywords": [
+    "arabic",
+    "llm",
+    "benchmark",
+    "ollama",
+    "local-llm",
+    "openai-compatible",
+    "llama.cpp",
+    "lm-studio",
+    "evaluation",
+    "dialect",
+    "tokens-per-second"
+  ],
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "author": "malik7mb7",
+  "homepage": "https://github.com/malik7mb7/arabic-llm-bench#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/malik7mb7/arabic-llm-bench.git"
+  },
+  "bin": {
+    "arabic-llm-bench": "bin/arabic-llm-bench.js"
+  },
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "tasks/",
+    "docs/TASKS.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test",
+    "bench": "node bin/arabic-llm-bench.js",
+    "tasks:doc": "node scripts/tasks-doc.mjs",
+    "readme:check": "node scripts/readme-check.mjs README.md"
+  }
+}
