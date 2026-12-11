@@ -1,16 +1,16 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { startFakeServer } from "./fake-server.js";
 import { loadTaskSet, filterTasks, prepareTaskSet, fillPrompt } from "../src/tasks.js";
-import { expectedAnswer } from "../src/scorers.js";
+import { expectedAnswer, score } from "../src/scorers.js";
 import { chat, listModels } from "../src/clients.js";
 import { createServer } from "node:http";
-import { runBench, publicError, publicModelName, isLocalUrl } from "../src/runner.js";
+import { runBench, runModel, publicError, publicModelName, isLocalUrl } from "../src/runner.js";
 import { toMarkdown } from "../src/report.js";
-import { main, parseArgs } from "../bin/arabic-llm-bench.js";
+import { main, parseArgs, writeFileAtomic } from "../bin/arabic-llm-bench.js";
 import { tasksDoc } from "../scripts/tasks-doc.mjs";
 
 const set = loadTaskSet();
@@ -288,5 +288,108 @@ test("the timeout counts silence, not the whole answer", async () => {
   } finally {
     await slow.close();
     await silent.close();
+  }
+});
+
+test("built-in tasks: hedged lists fail and the article form of أمس passes", () => {
+  const task = (id) => set.tasks.find((t) => t.id === id).scorer;
+  assert.equal(score(task("mix-05"), "iPhone ثم Galaxy Tab"), false);
+  assert.equal(score(task("mix-05"), "Galaxy Tab"), true);
+  assert.equal(score(task("msa-03"), "مهندسين / مهندسان"), false);
+  assert.equal(score(task("msa-04"), "طالبتان، طالبتين"), false);
+  assert.equal(score(task("msa-09"), "يكتب، نكتب"), false);
+  assert.equal(score(task("msa-09"), "نحن نكتب"), true);
+  assert.equal(score(task("lev-02"), "الأمس"), true);
+  assert.equal(score(task("sum-01"), "عذراً، لا أستطيع تلخيص خبر المكتبة الجديدة."), false);
+  assert.equal(score(task("sum-02"), "لا يمكنني تلخيص نشرة الأمطار وانخفاض الحرارة."), false);
+});
+
+test("a stream that stops before the server says it is done is an error, not an answer", async () => {
+  const cut = await rawServer((req, res) => {
+    if (req.url === "/api/chat") {
+      res.writeHead(200);
+      res.end(JSON.stringify({ message: { content: "ORD-5" }, done: false }) + "\n");
+    } else {
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      res.end(`data: ${JSON.stringify({ choices: [{ delta: { content: "Galaxy" } }] })}\n\n`);
+    }
+  });
+  // Some servers end with finish_reason and no [DONE]: that answer is complete.
+  const finishOnly = await rawServer((req, res) => {
+    res.writeHead(200, { "content-type": "text/event-stream" });
+    res.end(`data: ${JSON.stringify({ choices: [{ delta: { content: "تم" }, finish_reason: "stop" }] })}\n\n`);
+  });
+  try {
+    await assert.rejects(chat({ provider: "ollama", url: cut.url, model: "m", prompt: "x" }), (e) => /closed the stream/.test(e.message) && e.publicMessage === "the answer stream ended early");
+    await assert.rejects(chat({ provider: "openai", url: cut.url, model: "m", prompt: "x" }), /closed the stream/);
+    assert.equal((await chat({ provider: "openai", url: finishOnly.url, model: "m", prompt: "x" })).text, "تم");
+    const row = await runModel({ provider: "ollama", url: cut.url, model: "m", taskSet: filterTasks(set, { ids: ["mix-01", "msa-01"] }), warmup: false });
+    assert.deepEqual(row.tasks.map((t) => t.error), ["the answer stream ended early", "the answer stream ended early"]);
+    assert.equal(row.score, null);
+  } finally {
+    await cut.close();
+    await finishOnly.close();
+  }
+});
+
+test("503 while the model loads, and 429, are retried until the timeout", async () => {
+  let calls = 0;
+  const loading = await rawServer((req, res) => {
+    req.resume();
+    req.on("end", () => {
+      calls++;
+      if (calls === 1) {
+        res.writeHead(503, { "content-type": "application/json" });
+        return res.end(JSON.stringify({ error: { code: 503, message: "Loading model" } }));
+      }
+      if (calls === 2) {
+        res.writeHead(429, { "retry-after": "0" });
+        return res.end();
+      }
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      res.end(`data: ${JSON.stringify({ choices: [{ delta: { content: "جاهز" }, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`);
+    });
+  });
+  const down = await rawServer((req, res) => {
+    req.resume();
+    req.on("end", () => {
+      res.writeHead(503);
+      res.end();
+    });
+  });
+  const missing = await rawServer((req, res) => {
+    req.resume();
+    req.on("end", () => {
+      calls++;
+      res.writeHead(404);
+      res.end();
+    });
+  });
+  try {
+    assert.equal((await chat({ provider: "openai", url: loading.url, model: "m", prompt: "x" })).text, "جاهز");
+    assert.equal(calls, 3);
+    const t0 = performance.now();
+    await assert.rejects(chat({ provider: "openai", url: down.url, model: "m", prompt: "x", timeoutMs: 1200 }), (e) => e.publicMessage === "the server answered 503 Service Unavailable");
+    assert.ok(performance.now() - t0 < 1200, "gives up before the timeout passes");
+    calls = 0;
+    await assert.rejects(chat({ provider: "ollama", url: missing.url, model: "m", prompt: "x" }), /404/);
+    assert.equal(calls, 1, "other errors are not retried");
+  } finally {
+    await loading.close();
+    await down.close();
+    await missing.close();
+  }
+});
+
+test("result files are replaced whole, with no temporary file left behind", () => {
+  const dir = mkdtempSync(join(tmpdir(), "alb-"));
+  try {
+    const file = join(dir, "results.json");
+    writeFileSync(file, "old");
+    writeFileAtomic(file, '{"new":true}\n');
+    assert.equal(readFileSync(file, "utf8"), '{"new":true}\n');
+    assert.deepEqual(readdirSync(dir), ["results.json"]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });

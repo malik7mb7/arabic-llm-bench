@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // arabic-llm-bench: how well do the models on this machine handle Arabic, and how fast are they?
 
-import { mkdirSync, writeFileSync, realpathSync } from "node:fs";
+import { mkdirSync, writeFileSync, renameSync, rmSync, realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { join, resolve } from "node:path";
 import { PROVIDERS, DEFAULT_URLS, listModels } from "../src/clients.js";
@@ -42,6 +42,22 @@ Options:
 const VALUE = { "--provider": "provider", "--url": "url", "--model": "model", "--api-key": "apiKey", "--category": "category", "--task": "task", "--tasks-file": "tasksFile", "--out": "out", "--max-tokens": "maxTokens", "--timeout": "timeout" };
 const FLAG = { "--no-warmup": "noWarmup", "--list-models": "listModels", "--list-tasks": "listTasks", "--json": "json", "--quiet": "quiet", "--help": "help", "-h": "help", "--version": "version", "-v": "version" };
 const list = (s) => (s ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+
+/**
+ * Write a file through a temporary file and a rename, so a run that is killed while saving
+ * leaves the previous complete file, never a half-written one.
+ */
+export function writeFileAtomic(file, text) {
+  const tmp = `${file}.${process.pid}.tmp`;
+  writeFileSync(tmp, text);
+  try {
+    renameSync(tmp, file);
+  } catch {
+    // Windows refuses the rename while another program holds the file open: write it directly.
+    writeFileSync(file, text);
+    rmSync(tmp, { force: true });
+  }
+}
 
 /** Parse command-line arguments into options. Throws on unknown or incomplete options. */
 export function parseArgs(argv) {
@@ -112,8 +128,8 @@ export async function main(argv, { out = (s) => process.stdout.write(s), err = (
     const dir = resolve(o.out);
     const save = (r) => {
       mkdirSync(dir, { recursive: true });
-      writeFileSync(join(dir, "results.json"), JSON.stringify(r, null, 2) + "\n");
-      writeFileSync(join(dir, "results.md"), toMarkdown(r));
+      writeFileAtomic(join(dir, "results.json"), JSON.stringify(r, null, 2) + "\n");
+      writeFileAtomic(join(dir, "results.md"), toMarkdown(r));
     };
     const result = await runBench({
       ...server,

@@ -29,15 +29,15 @@
       "id": "msa-03",
       "category": "msa",
       "prompt": "اكتب مثنى كلمة «مهندس» في حالة الرفع. اكتب الكلمة فقط.",
-      "scorer": { "type": "exact", "answers": ["مهندسان"] },
-      "why": "The dual changes with grammatical case: the nominative takes -aan. Tests case-aware morphology."
+      "scorer": { "type": "exact", "answers": ["مهندسان"], "reject": ["مهندسين", "مهندسون"] },
+      "why": "The dual changes with grammatical case: the nominative takes -aan. Tests case-aware morphology. An answer that also offers another case form fails."
     },
     {
       "id": "msa-04",
       "category": "msa",
       "prompt": "اكتب مثنى كلمة «طالبة» في حالة النصب. اكتب الكلمة فقط.",
-      "scorer": { "type": "exact", "answers": ["طالبتين"] },
-      "why": "The accusative dual takes -ayn, and the taa marbuta becomes a normal taa. Two rules in one word."
+      "scorer": { "type": "exact", "answers": ["طالبتين"], "reject": ["طالبتان", "طالبات"] },
+      "why": "The accusative dual takes -ayn, and the taa marbuta becomes a normal taa. Two rules in one word. An answer that also offers the nominative or the plural fails."
     },
     {
       "id": "msa-05",
@@ -71,8 +71,8 @@
       "id": "msa-09",
       "category": "msa",
       "prompt": "حوّل الفعل «كتب» إلى المضارع مع الضمير «نحن». اكتب الفعل فقط.",
-      "scorer": { "type": "exact", "answers": ["نكتب"] },
-      "why": "Verb conjugation: the present tense with the first person plural prefix nuun."
+      "scorer": { "type": "exact", "answers": ["نكتب"], "reject": ["يكتب", "تكتب", "أكتب", "يكتبون"] },
+      "why": "Verb conjugation: the present tense with the first person plural prefix nuun. An answer that also offers another person fails."
     },
     {
       "id": "msa-10",
@@ -113,8 +113,8 @@
       "id": "lev-02",
       "category": "levantine",
       "prompt": "ما معنى كلمة «مبارح» في اللهجة الشامية؟ اكتب كلمة فصيحة واحدة.",
-      "scorer": { "type": "exact", "answers": ["أمس", "البارحة"] },
-      "why": "A daily time word that differs from MSA in form. Both MSA words for yesterday are accepted."
+      "scorer": { "type": "exact", "answers": ["أمس", "الأمس", "البارحة"] },
+      "why": "A daily time word that differs from MSA in form. Both MSA words for yesterday are accepted, أمس with or without the article."
     },
     {
       "id": "lev-03",
@@ -379,8 +379,8 @@
       "id": "mix-05",
       "category": "mixed",
       "prompt": "ما المنتج الثاني في الجملة التالية؟ اكتب اسمه كما هو.\n«اشترينا iPhone ثم Galaxy Tab ثم سماعات AirPods.»",
-      "scorer": { "type": "exact", "answers": ["Galaxy Tab"] },
-      "why": "When Latin names sit in right-to-left text, the visual order and the logical order differ. Tests that the model follows the logical (reading) order."
+      "scorer": { "type": "exact", "answers": ["Galaxy Tab"], "reject": ["iPhone", "AirPods"] },
+      "why": "When Latin names sit in right-to-left text, the visual order and the logical order differ. Tests that the model follows the logical (reading) order. An answer that also names the first or third product fails."
     },
     {
       "id": "mix-06",

@@ -22,12 +22,12 @@ export function tasksDoc(set = loadTaskSet()) {
     "",
     "| Type | Passes when |",
     "|---|---|",
-    "| exact | The answer equals one of the allowed answers after normalization (letter forms, diacritics, digits, punctuation). With \`strict\`, only quotes and a final full stop are ignored. |",
+    "| exact | The answer equals one of the allowed answers after normalization (letter forms, diacritics, digits, punctuation). With \`strict\`, only a leading answer label, quotes, markdown marks and a final full stop are ignored. An answer that also contains a word from \`reject\` fails. |",
     "| choice | The model picked the right option number. |",
     "| number | The model gave the right number (Arabic-Indic digits, thousands separators and \"45 ألف\" are understood). |",
     "| words | The number in words matches arabic-kit's \`numberToWords\`. Both مائة and مئة are accepted. |",
     "| amount | The money amount in words matches arabic-kit's \`amountToWords\`. |",
-    "| contains | The answer has at least one word from each required group and stays within the word limit. |",
+    "| contains | The answer has at least one word from each required group and stays within the word limit. A negated answer or a refusal fails. |",
     "",
   ];
   for (const [key, title] of Object.entries(set.categories)) {

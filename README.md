@@ -109,16 +109,16 @@ The output below is **example output from a scripted test model**, not a real mo
 ```text
 | Model | Score | MSA grammar | Levantine dialect | Gulf dialect | Summaries | Numbers and money in words | Mixed-direction text | tok/s | TTFT |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| demo-model | 66.1% | 8/13 | 7/10 | 6/9 | 4/6 | 7/10 | 5/8 | 50 | 2 ms |
+| demo-model | 66.1% | 8/13 | 7/10 | 6/9 | 4/6 | 7/10 | 5/8 | 50 | 1 ms |
 
-Task set arabic-v1 (56 tasks, 5492e1fa592d) · <your CPU>, 32 GB RAM · 2026-12-10
+Task set arabic-v1 (56 tasks, e1d49e0e5b73) · <your CPU>, 32 GB RAM · 2026-12-11
 
 Saved results/results.json and results/results.md
 ```
 
 While it runs, the tool prints one progress line per task to standard error, for example `demo-model   1/56  msa-01  fail`. Use `--quiet` to turn these off.
 
-If some tasks of a model end in an error (for example, a timeout), its score shows the count next to it, such as `61.5% (2 errors)`. A model whose every task ended in an error shows as an error row instead of 0%.
+If some tasks of a model end in an error (for example, a timeout, or an answer stream that stops before the server says it is done), its score shows the count next to it, such as `61.5% (2 errors)`. A model whose every task ended in an error shows as an error row instead of 0%.
 
 ### All options
 
@@ -133,7 +133,7 @@ If some tasks of a model end in an error (for example, a timeout), its score sho
 | `--tasks-file <path>` | `tasks/arabic-v1.json` | Use your own task set |
 | `--out <dir>` | `results` | Folder for `results.json` and `results.md` |
 | `--max-tokens <n>` | `512` | Longest answer per task |
-| `--timeout <ms>` | `120000` | Give up on a request when the server sends nothing for this long. This is not a limit on the total time of an answer |
+| `--timeout <ms>` | `120000` | Give up on a request when the server sends nothing for this long. This is not a limit on the total time of an answer. A server that answers 503 (busy, or still loading the model) or 429 is asked again, with growing pauses, until this time has passed |
 | `--no-warmup` | off | Skip the untimed request that loads the model |
 | `--list-models` | | Print the models the server offers, then stop |
 | `--list-tasks` | | Print the tasks and their expected answers, then stop |
@@ -153,7 +153,7 @@ Exit codes:
 
 ## Categories
 
-The built-in task set, `arabic-v1`, has 56 tasks in six categories. All task text was written for this project.
+The built-in task set, `arabic-v1`, has 56 tasks in six categories. All task text was written for this project. The tasks are public, so a model may have seen them during training. With 6 to 13 tasks per category, one task moves a category score by 8 to 17 points: treat small differences between models as noise.
 
 | Category id | Name | Tasks | What it tests |
 |---|---|---:|---|
@@ -172,12 +172,12 @@ Every answer is scored by a fixed, deterministic rule. No other model judges the
 
 | Type | Passes when |
 |---|---|
-| `exact` | The answer equals one of the allowed answers after normalization (letter forms, diacritics, digits, punctuation). With `strict`, only quotes and a final full stop are ignored. |
+| `exact` | The answer equals one of the allowed answers after normalization (letter forms, diacritics, digits, punctuation). With `strict`, only a leading answer label, quotes, markdown marks and a final full stop are ignored. An answer that also contains a word from the optional `reject` list (a wrong form offered next to the right one) fails. |
 | `choice` | The model picked the right option number. |
 | `number` | The model gave the right number. Arabic-Indic digits, thousands separators and forms such as "45 ألف" are understood. |
 | `words` | The number in words matches arabic-kit's `numberToWords`. Both مائة and مئة are accepted. |
 | `amount` | The money amount in words matches arabic-kit's `amountToWords`. |
-| `contains` | The answer has at least one word from each required group and stays within the word limit. |
+| `contains` | The answer has at least one word from each required group and stays within the word limit. A negated answer or a refusal (لا، لم، لن، ليس، عذراً، آسف) fails. |
 
 The expected answers of the number and money tasks come from [arabic-kit](https://github.com/malik7mb7/arabic-kit). Its files are copied into [src/vendor/arabic-kit](src/vendor/arabic-kit/README.md), so the tool still has no dependencies.
 
@@ -185,8 +185,9 @@ Some rules apply to every scorer:
 
 - Reasoning blocks such as `<think>...</think>` are removed first. If a model runs out of tokens while it is still reasoning, the task fails, because there is no answer.
 - Invisible direction marks (such as the right-to-left mark) are ignored.
-- Only the whole answer, its first line and its last line are compared. A correct word somewhere in the middle of a long answer does not pass.
-- A short answer that hedges or is negated is rejected. For example, an answer that offers two options with "أو", or that puts "ليس" before the expected word, fails.
+- For `exact`, `words` and `amount`, only the whole answer, its first line and its last line are compared. A correct word somewhere in the middle of a long answer does not pass.
+- For `number` and `choice`, the tool looks for one clear answer: a labelled one (such as "الجواب: 5"), the number after the last "=", or the only number or option in the text. An answer that gives two different numbers or options without a label fails.
+- A short answer that hedges or is negated is rejected. For example, an answer that offers two options with "أو" or a slash, or that puts "ليس" before the expected word, fails.
 
 Every request uses temperature 0 and seed 42. A model's score is the share of tasks it passed. The table shows the score and the passed tasks per category.
 
@@ -253,7 +254,7 @@ The tool checks the file before it runs. Every task needs:
 - an `id` made of `a-z`, `0-9` and dashes, unique in the file;
 - a `category` that is a key of `categories`;
 - a non-empty `prompt` and `why`;
-- a valid `scorer` (see [How scoring works](#how-scoring-works)).
+- a valid `scorer` (see [How scoring works](#how-scoring-works)). An `exact` scorer may add `"reject": [...]`, a list of wrong forms that make the answer fail when they appear in it.
 
 A prompt can contain `{{words:7318}}` or `{{amount:4500.750:JOD}}`. The tool replaces them with the Arabic words that arabic-kit produces. The `--category` and `--task` filters work with custom files too.
 

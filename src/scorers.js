@@ -7,11 +7,14 @@ import { numberToWords, amountToWords } from "./vendor/arabic-kit/words.js";
 export const SCORER_TYPES = Object.freeze(["exact", "choice", "number", "words", "amount", "contains"]);
 
 const LABELS = ["الجواب", "الاجابه", "الاجابه الصحيحه", "الجواب الصحيح", "الخيار", "الناتج", "answer"];
+// Labels that name the final answer. They win over a plain "الخيار 1", which may only mention an option.
+const ANSWER_LABELS = ["الجواب", "الاجابه", "الاجابه الصحيحه", "الجواب الصحيح", "الخيار الصحيح", "الخيار المناسب", "answer"];
 // Invisible direction marks that models often add around right-to-left text.
 const BIDI = /[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g;
-// A short answer that hedges or denies is not accepted.
-const HEDGE = /(^| )(او|ام|ليس|ليست|لا|لم|لن|غير)( |$)/;
-const NEGATION = /(^| )[وف]?(لم|لن|ليس|ليست)( |$)/;
+// A short answer that hedges or denies is not accepted. A slash between two forms is a hedge too.
+const HEDGE = /(^| )(او|ام|ليس|ليست|لا|لم|لن|غير)( |$)|\//;
+// A summary that denies the facts, or refuses the task, does not pass even when it names them.
+const NEGATION = /(^| )[وف]?(لم|لن|لا|ليس|ليست)( |$)|(^| )(عذرا|اسف|اعتذر)( |$)/;
 const PUNCTUATION = /[,،؛;:!؟?"'«»()[\]{}*_`“”‘’<>#|~]/g;
 
 /** Remove hidden reasoning blocks that some models print before the answer. */
@@ -81,6 +84,11 @@ function hasPhrase(hay, needle) {
 }
 
 function scoreExact(scorer, output) {
+  // An answer that also offers a known wrong form ("طالبتان، طالبتين") is a hedge, wherever the wrong form is.
+  if (scorer.reject?.length) {
+    const text = normalizeAnswer(stripReasoning(output));
+    if (scorer.reject.some((w) => hasPhrase(text, normalizeAnswer(w)))) return false;
+  }
   if (scorer.strict) {
     const raw = stripReasoning(output);
     const options = [raw, ...raw.split(/\r?\n/)].map(strictClean);
@@ -104,12 +112,17 @@ export function pickChoice(output) {
   const text = normalizeAnswer(raw);
   if (!text) return null;
   // A labelled answer wins, so a model that repeats the options first is still read correctly.
-  let labelled = null;
-  for (const label of LABELS) {
-    for (const m of text.matchAll(new RegExp(`${label} (?:(?:هو|هي|رقم) )?(\\d{1,2})(?!\\d)`, "g"))) {
-      if (labelled === null || m.index >= labelled.index) labelled = { index: m.index, value: Number(m[1]) };
+  // The last answer label counts; a plain "الخيار 1" counts only when no answer label is there.
+  const lastLabelled = (labels) => {
+    let found = null;
+    for (const label of labels) {
+      for (const m of text.matchAll(new RegExp(`${label} (?:(?:هو|هي|رقم) )?(\\d{1,2})(?!\\d)`, "g"))) {
+        if (found === null || m.index >= found.index) found = { index: m.index, value: Number(m[1]) };
+      }
     }
-  }
+    return found;
+  };
+  const labelled = lastLabelled(ANSWER_LABELS) ?? lastLabelled(LABELS);
   if (labelled) return labelled.value;
   if (/^\d{1,2} (او|ام|و) \d{1,2}(?!\d)/.test(text)) return null;
   const lines = raw.split(/\r?\n/).map((l) => normalizeAnswer(l)).filter(Boolean);
@@ -213,6 +226,12 @@ export function validateScorer(scorer) {
   if (!scorer || !SCORER_TYPES.includes(scorer.type)) throw new TypeError(`Unknown scorer type: ${scorer?.type}`);
   const t = scorer.type;
   if (t === "exact" && (!Array.isArray(scorer.answers) || scorer.answers.length === 0)) throw new TypeError("exact needs answers");
+  if (scorer.reject !== undefined) {
+    if (t !== "exact") throw new TypeError("reject works only with exact");
+    if (!Array.isArray(scorer.reject) || !scorer.reject.every((w) => typeof w === "string" && normalizeAnswer(w))) throw new TypeError("reject needs a list of words");
+    const answers = scorer.answers.map((a) => normalizeAnswer(a));
+    for (const w of scorer.reject) if (answers.some((a) => hasPhrase(a, normalizeAnswer(w)))) throw new TypeError(`reject word is part of an answer: ${w}`);
+  }
   if (t === "choice" && !Number.isInteger(scorer.answer)) throw new TypeError("choice needs a whole-number answer");
   if (t === "number" && typeof scorer.answer !== "number") throw new TypeError("number needs a numeric answer");
   if (t === "words" && !Number.isInteger(scorer.number)) throw new TypeError("words needs a whole number");
@@ -228,7 +247,7 @@ export function validateScorer(scorer) {
 export function expectedAnswer(scorer) {
   switch (scorer.type) {
     case "exact":
-      return scorer.answers.join(" | ");
+      return scorer.answers.join(" | ") + (scorer.reject?.length ? ` (fails with: ${scorer.reject.join(", ")})` : "");
     case "choice":
     case "number":
       return String(scorer.answer);

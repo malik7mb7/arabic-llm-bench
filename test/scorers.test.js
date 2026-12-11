@@ -112,3 +112,37 @@ test("review cases: labelled thousands, repeated options, hedges, direction mark
   yes({ type: "exact", answers: ["كتب"], compact: true }, "الجواب: ك - ت - ب");
   no({ type: "contains", require: [["مخبز"], ["ارتفاع", "ترتفع"]] }, "لم ترتفع مبيعات المخبز");
 });
+
+test("exact: an answer that also offers a wrong form, or two forms with a slash, fails", () => {
+  const dual = { type: "exact", answers: ["طالبتين"], reject: ["طالبتان", "طالبات"] };
+  yes(dual, "طالبتين", "الجواب: طالبتين", "طالبتَين");
+  no(dual, "طالبتان، طالبتين", "طالبتين (أو طالبتان)", "طالبتين - طالبات");
+  const second = { type: "exact", answers: ["Galaxy Tab"], reject: ["iPhone", "AirPods"] };
+  yes(second, "Galaxy Tab", "المنتج الثاني: Galaxy Tab");
+  no(second, "iPhone ثم Galaxy Tab", "iPhone, Galaxy Tab");
+  // Without a reject list, a slash between two forms is still a hedge.
+  no({ type: "exact", answers: ["مهندسان"] }, "مهندسين / مهندسان", "مهندسان/مهندسين");
+  yes({ type: "exact", answers: ["مهندسان"] }, "مهندسان");
+});
+
+test("validateScorer checks reject lists", () => {
+  assert.ok(validateScorer({ type: "exact", answers: ["نكتب"], reject: ["يكتب"] }));
+  assert.throws(() => validateScorer({ type: "exact", answers: ["نكتب"], reject: "يكتب" }), /reject needs a list/);
+  assert.throws(() => validateScorer({ type: "exact", answers: ["نكتب"], reject: [""] }), /reject needs a list/);
+  assert.throws(() => validateScorer({ type: "exact", answers: ["نكتب"], reject: ["نَكتب"] }), /part of an answer/);
+  assert.throws(() => validateScorer({ type: "choice", answer: 1, reject: ["2"] }), /only with exact/);
+  assert.equal(expectedAnswer({ type: "exact", answers: ["نكتب"], reject: ["يكتب", "تكتب"] }), "نكتب (fails with: يكتب, تكتب)");
+});
+
+test("pickChoice: an answer label wins over a later mention of another option", () => {
+  assert.equal(pickChoice("الخيار الصحيح هو 2، أما الخيار 1 فخطأ"), 2);
+  assert.equal(pickChoice("الجواب: 3\nالخيار 1 غير صحيح لأن الفعل لازم"), 3);
+  assert.equal(pickChoice("الخيار 4"), 4);
+  assert.equal(pickChoice("الجواب 1، لا بل الجواب الصحيح 2"), 2);
+});
+
+test("contains: a refusal or a denial fails even when it names the facts", () => {
+  const s = { type: "contains", require: [["مكتبة"], ["افتتح", "جديدة"]], maxWords: 20 };
+  no(s, "عذراً، لا أستطيع تلخيص خبر المكتبة الجديدة.", "البلدية لا تفتتح مكتبة جديدة", "آسف، المكتبة الجديدة خارج قدرتي");
+  yes(s, "افتتحت البلدية مكتبة عامة جديدة في حي الزهور تفتح كل الأيام عدا الجمعة.");
+});

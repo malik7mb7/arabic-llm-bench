@@ -1,6 +1,8 @@
 // Talk to local model servers: Ollama's own API, or any OpenAI-compatible server.
 // Every request streams, so the time to the first token can be measured.
 
+import { setTimeout as sleep } from "node:timers/promises";
+
 export const PROVIDERS = Object.freeze(["ollama", "openai"]);
 export const DEFAULT_URLS = Object.freeze({ ollama: "http://127.0.0.1:11434", openai: "http://127.0.0.1:8080/v1" });
 
@@ -31,7 +33,35 @@ function timedOut(url, ms) {
   return fail(`No answer from ${url} within ${ms} ms`, `no answer within ${ms} ms`);
 }
 
-async function request(url, { method = "GET", body, apiKey, timeoutMs, signal, idle } = {}) {
+// "Busy" and "still loading the model" (llama.cpp answers 503 while it loads) are worth another try.
+const RETRY_STATUS = new Set([429, 503]);
+const RETRY_FIRST_MS = 500;
+const RETRY_MAX_MS = 8_000;
+
+// Seconds from a Retry-After header, as milliseconds. A date or a bad value gives null.
+function retryAfterMs(res) {
+  const value = res.headers.get("retry-after")?.trim();
+  if (!value || !/^\d+$/.test(value)) return null;
+  return Math.min(Number(value) * 1000, 30_000);
+}
+
+// Send a request; on 429 or 503, wait and try again until the timeout would pass.
+async function request(url, options = {}) {
+  const started = now();
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await requestOnce(url, options);
+    } catch (e) {
+      if (!RETRY_STATUS.has(e.status)) throw e;
+      const wait = e.retryAfterMs ?? Math.min(RETRY_FIRST_MS * 2 ** (attempt - 1), RETRY_MAX_MS);
+      if (now() - started + wait > options.timeoutMs) throw e;
+      options.idle?.touch(); // waiting is not silence from a stalled stream
+      await sleep(wait, undefined, { signal: options.idle?.signal ?? options.signal });
+    }
+  }
+}
+
+async function requestOnce(url, { method = "GET", body, apiKey, timeoutMs, signal, idle } = {}) {
   const headers = { accept: "application/json" };
   if (body !== undefined) headers["content-type"] = "application/json";
   if (apiKey) headers.authorization = `Bearer ${apiKey}`;
@@ -48,7 +78,8 @@ async function request(url, { method = "GET", body, apiKey, timeoutMs, signal, i
   }
   if (!res.ok) {
     const text = (await res.text().catch(() => "")).slice(0, 300);
-    throw fail(`${url} answered ${res.status} ${res.statusText}${text ? `: ${text}` : ""}`, `the server answered ${res.status} ${res.statusText}`);
+    const e = fail(`${url} answered ${res.status} ${res.statusText}${text ? `: ${text}` : ""}`, `the server answered ${res.status} ${res.statusText}`);
+    throw Object.assign(e, { status: res.status, retryAfterMs: retryAfterMs(res) });
   }
   return res;
 }
@@ -81,6 +112,11 @@ async function stream(endpoint, { body, apiKey, timeoutMs, signal }, read) {
   } finally {
     idle.stop();
   }
+}
+
+// A stream that stops before the server says it is done holds a cut-off answer, which must not be scored.
+function endedEarly(url) {
+  return fail(`${url} closed the stream before the answer was complete`, "the answer stream ended early");
 }
 
 function parseJson(line, url) {
@@ -142,6 +178,7 @@ async function readOllama(endpoint, source, start) {
     text += piece;
     if (msg.done) final = msg;
   }
+  if (!final) throw endedEarly(endpoint);
   const end = now();
   const result = { text, ttftMs: first === null ? null : first - start, totalMs: end - start };
   if (final && Number.isFinite(final.eval_count) && final.eval_duration > 0) {
@@ -163,11 +200,15 @@ async function readOpenAI(endpoint, source, start) {
   let last = start;
   let chunks = 0;
   let usage = null;
+  let finished = false; // [DONE] or a finish_reason
   let pending = ""; // an event may spread its JSON over several data: lines
   for await (const line of source) {
     if (!line.startsWith("data:")) continue;
     const data = line.slice(5).trim();
-    if (data === "[DONE]") break;
+    if (data === "[DONE]") {
+      finished = true;
+      break;
+    }
     pending = pending ? `${pending}\n${data}` : data;
     let msg;
     try {
@@ -178,6 +219,7 @@ async function readOpenAI(endpoint, source, start) {
     pending = "";
     if (msg.error) throw fail(`${endpoint}: ${msg.error.message ?? JSON.stringify(msg.error)}`, "the server reported an error");
     if (msg.usage) usage = msg.usage;
+    if (msg.choices?.some((c) => c.finish_reason)) finished = true;
     const delta = msg.choices?.[0]?.delta ?? {};
     const piece = delta.content ?? "";
     const reasoning = delta.reasoning_content ?? delta.reasoning ?? "";
@@ -189,6 +231,7 @@ async function readOpenAI(endpoint, source, start) {
     text += piece;
   }
   if (pending) parseJson(pending, endpoint);
+  if (!finished) throw endedEarly(endpoint);
   const end = now();
   const result = { text, ttftMs: first === null ? null : first - start, totalMs: end - start };
   const tokens = usage?.completion_tokens;
