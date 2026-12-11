@@ -179,6 +179,27 @@ test("the CLI runs every listed model and writes JSON and Markdown", async () =>
   }
 });
 
+test("without --model, embedding-only Ollama models are skipped with a note", async () => {
+  const embed = await startFakeServer({ "perfect:1b": perfect, "nomic-embed-text:latest": () => "" }, { delayMs: 0, capabilities: { "nomic-embed-text:latest": ["embedding"] } });
+  const dir = mkdtempSync(join(tmpdir(), "alb-"));
+  try {
+    let err = "";
+    const code = await main(["--url", embed.url, "--out", dir, "--task", "amt-06", "--quiet"], { out: () => {}, err: (s) => (err += s) });
+    assert.equal(code, 0, err);
+    assert.match(err, /Skipped nomic-embed-text:latest: it cannot chat \(embedding model\)\. Use --model to choose models\./);
+    const json = JSON.parse(readFileSync(join(dir, "results.json"), "utf8"));
+    assert.deepEqual(json.models.map((m) => m.model), ["perfect:1b"]);
+    let only = "";
+    const onlyEmbed = await startFakeServer({ "bge-m3:latest": () => "" }, { capabilities: { "bge-m3:latest": ["embedding"] } });
+    assert.equal(await main(["--url", onlyEmbed.url, "--out", dir], { out: () => {}, err: (s) => (only += s) }), 1);
+    assert.match(only, /lists no model that can chat/);
+    await onlyEmbed.close();
+  } finally {
+    await embed.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("the CLI lists tasks and models, and fails cleanly", async () => {
   let out = "";
   const sink = { out: (s) => (out += s), err: () => {} };

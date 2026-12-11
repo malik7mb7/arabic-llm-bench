@@ -4,7 +4,7 @@
 import { mkdirSync, writeFileSync, renameSync, rmSync, realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { join, resolve } from "node:path";
-import { PROVIDERS, DEFAULT_URLS, listModels } from "../src/clients.js";
+import { PROVIDERS, DEFAULT_URLS, listModels, chatModels } from "../src/clients.js";
 import { loadTaskSet, filterTasks, DEFAULT_TASKS_FILE } from "../src/tasks.js";
 import { runBench, VERSION } from "../src/runner.js";
 import { toMarkdown } from "../src/report.js";
@@ -21,8 +21,9 @@ Options:
   --url <url>          Server address. Default: ${DEFAULT_URLS.ollama} for ollama,
                        ${DEFAULT_URLS.openai} for openai
   --model <name>       Model to test. Repeat it or use commas for more than one.
-                       Default: every model the server lists
-  --api-key <key>      Bearer key, if the server needs one. Or set ARABIC_LLM_BENCH_API_KEY
+                       Default: every model the server lists that can chat
+  --api-key <key>      Bearer key, if the server needs one. Better: set ARABIC_LLM_BENCH_API_KEY,
+                       because other users of the machine can see flags in the process list
   --category <names>   Only these categories, comma separated
   --task <ids>         Only these task ids, comma separated
   --tasks-file <path>  Use your own task set (JSON, same format as tasks/arabic-v1.json)
@@ -121,8 +122,10 @@ export async function main(argv, { out = (s) => process.stdout.write(s), err = (
     }
     let models = o.models;
     if (models.length === 0) {
-      models = await listModels(server);
-      if (models.length === 0) throw new Error(`The server at ${o.url} lists no models. Pull one first, or pass --model`);
+      const found = await chatModels(server);
+      for (const s of found.skipped) err(`Skipped ${s.model}: it cannot chat (${s.reason}). Use --model to choose models.\n`);
+      models = found.models;
+      if (models.length === 0) throw new Error(found.skipped.length ? `The server at ${o.url} lists no model that can chat. Pull one first, or pass --model` : `The server at ${o.url} lists no models. Pull one first, or pass --model`);
     }
     const progress = o.quiet || o.json ? () => {} : ({ model, done, total, task }) => err(`${model}  ${String(done).padStart(2)}/${total}  ${task.id}  ${task.error ? "error" : task.ok ? "pass" : "fail"}\n`);
     const dir = resolve(o.out);

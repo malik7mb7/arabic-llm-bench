@@ -9,9 +9,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  * Start a fake server on a random port.
  * models: { name: (prompt) => answer text }.
  * options.usage: send token counts (default true). options.delayMs: pause between pieces.
+ * options.capabilities: { name: ["embedding"] } for Ollama's /api/show; other models report ["completion"].
  * Returns { url, requests, close }.
  */
-export async function startFakeServer(models, { usage = true, delayMs = 2, chunkSize = 3 } = {}) {
+export async function startFakeServer(models, { usage = true, delayMs = 2, chunkSize = 3, capabilities = {} } = {}) {
   const requests = [];
   const server = createServer(async (req, res) => {
     let body = "";
@@ -23,6 +24,10 @@ export async function startFakeServer(models, { usage = true, delayMs = 2, chunk
       res.end(JSON.stringify(obj));
     };
     if (req.url === "/api/tags") return send(200, { models: Object.keys(models).map((name) => ({ name })) });
+    if (req.url === "/api/show" && req.method === "POST") {
+      if (!(json.model in models)) return send(404, { error: `model "${json.model}" not found` });
+      return send(200, { details: { family: "test" }, capabilities: capabilities[json.model] ?? ["completion"] });
+    }
     if (req.url === "/v1/models") return send(200, { object: "list", data: Object.keys(models).map((id) => ({ id, object: "model" })) });
     if (req.method !== "POST" || (req.url !== "/api/chat" && req.url !== "/v1/chat/completions")) return send(404, { error: "not found" });
     const answer = models[json.model];

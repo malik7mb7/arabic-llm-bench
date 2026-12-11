@@ -19,7 +19,9 @@ cd arabic-llm-bench
 node bin/arabic-llm-bench.js
 ```
 
-With no options, the tool connects to Ollama at `http://127.0.0.1:11434`, tests every model that Ollama lists, and saves `results/results.md` and `results/results.json`.
+With no options, the tool connects to Ollama at `http://127.0.0.1:11434`, tests every model that Ollama lists, and saves `results/results.md` and `results/results.json`. Models that Ollama reports as unable to chat, such as the embedding models `nomic-embed-text` and `bge-m3`, are skipped with a note on standard error.
+
+> **Status:** version 0.1.0. The tests pass in CI on Ubuntu, Windows and macOS with Node.js 22 and 24, against a fake local model server; no real model runs in CI.
 
 You can also run it through npm. Put the options after `--`:
 
@@ -63,7 +65,7 @@ node bin/arabic-llm-bench.js --provider openai --model my-model
 node bin/arabic-llm-bench.js --provider openai --url http://127.0.0.1:1234/v1 --model my-model
 ```
 
-If the server needs a key, pass `--api-key`, or set the `ARABIC_LLM_BENCH_API_KEY` environment variable. The key is sent as a Bearer token.
+If the server needs a key, set the `ARABIC_LLM_BENCH_API_KEY` environment variable, or pass `--api-key`. Prefer the variable: other users of the machine can see command-line flags in the process list, and the shell may keep them in its history. The key is sent as a Bearer token.
 
 ### Run only some tasks
 
@@ -126,8 +128,8 @@ If some tasks of a model end in an error (for example, a timeout, or an answer s
 |---|---|---|
 | `--provider <name>` | `ollama` | `ollama`, or `openai` for any OpenAI-compatible server |
 | `--url <url>` | `http://127.0.0.1:11434` (ollama), `http://127.0.0.1:8080/v1` (openai) | Server address |
-| `--model <name>` | every model the server lists | Model to test. Repeat it or use commas for more than one |
-| `--api-key <key>` | `ARABIC_LLM_BENCH_API_KEY` | Bearer key, if the server needs one |
+| `--model <name>` | every model the server lists that can chat | Model to test. Repeat it or use commas for more than one |
+| `--api-key <key>` | `ARABIC_LLM_BENCH_API_KEY` | Bearer key, if the server needs one. Prefer the variable: the flag is visible in the process list |
 | `--category <names>` | all | Only these categories, comma separated |
 | `--task <ids>` | all | Only these task ids, comma separated |
 | `--tasks-file <path>` | `tasks/arabic-v1.json` | Use your own task set |
@@ -277,7 +279,7 @@ const result = await runBench({
 console.log(toMarkdown(result));
 ```
 
-`runBench` returns the same object that the CLI saves as `results.json`. Other exports include `chat` and `listModels` (server clients), `score`, `expectedAnswer` and `normalizeAnswer` (scorers), `prepareTaskSet` (checks a task set that is already parsed), and `runModel` and `summarizeModel` (one model at a time).
+`runBench` returns the same object that the CLI saves as `results.json`. Other exports include `chat`, `listModels` and `chatModels` (server clients; `chatModels` leaves out Ollama models that cannot chat), `score`, `expectedAnswer` and `normalizeAnswer` (scorers), `prepareTaskSet` (checks a task set that is already parsed), and `runModel` and `summarizeModel` (one model at a time).
 
 ## FAQ
 

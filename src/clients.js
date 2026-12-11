@@ -140,6 +140,32 @@ export async function listModels({ provider, url, apiKey, timeoutMs = 10_000 }) 
 }
 
 /**
+ * The models a server offers that can chat. Ollama also lists embedding-only models (such as
+ * nomic-embed-text or bge-m3); /api/show names their capabilities, and a model without "completion"
+ * is left out. When /api/show fails or names no capabilities (older Ollama), the model is kept.
+ * Returns { models, skipped: [{ model, reason }] }.
+ */
+export async function chatModels(server) {
+  const all = await listModels(server);
+  if (server.provider !== "ollama") return { models: all, skipped: [] };
+  const models = [];
+  const skipped = [];
+  for (const model of all) {
+    let capabilities = null;
+    try {
+      const res = await request(joinUrl(server.url, "/api/show"), { method: "POST", body: { model }, apiKey: server.apiKey, timeoutMs: server.timeoutMs ?? 10_000 });
+      const data = await res.json();
+      if (Array.isArray(data.capabilities)) capabilities = data.capabilities;
+    } catch {
+      capabilities = null;
+    }
+    if (capabilities && !capabilities.includes("completion")) skipped.push({ model, reason: capabilities.includes("embedding") ? "embedding model" : `capabilities: ${capabilities.join(", ") || "none"}` });
+    else models.push(model);
+  }
+  return { models, skipped };
+}
+
+/**
  * Send one chat request and stream the answer.
  * Returns { text, ttftMs, totalMs, tokens, tokensPerSecond, tokenSource }.
  * tokenSource says where the token count came from: "server" (exact) or "chunks" (one per streamed piece, an estimate).

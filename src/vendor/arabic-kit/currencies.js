@@ -1,4 +1,3 @@
-// Copied without changes from arabic-kit (https://github.com/malik7mb7/arabic-kit), js/currencies.js, MIT.
 // Currencies of Jordan, the Levant and the Gulf, plus the US dollar.
 // Each noun has: singular, dual, plural (for 3-10), accusative (for 11-99) and gender.
 

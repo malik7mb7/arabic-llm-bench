@@ -1,10 +1,11 @@
 // Run a task set against one or more models and collect scores and speed.
 
 import os from "node:os";
+import { readFileSync } from "node:fs";
 import { chat } from "./clients.js";
 import { score, expectedAnswer, stripReasoning } from "./scorers.js";
 
-export const VERSION = "0.1.0";
+export const VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
 const WARMUP_PROMPT = "اكتب كلمة: مرحبا";
 
