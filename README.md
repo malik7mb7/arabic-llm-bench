@@ -111,7 +111,7 @@ The output below is **example output from a scripted test model**, not a real mo
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | demo-model | 66.1% | 8/13 | 7/10 | 6/9 | 4/6 | 7/10 | 5/8 | 50 | 1 ms |
 
-Task set arabic-v1 (56 tasks, e1d49e0e5b73) · <your CPU>, 32 GB RAM · 2026-12-11
+Task set arabic-v1 (56 tasks, a22f97aeb867) · <your CPU>, 32 GB RAM · 2026-12-11
 
 Saved results/results.json and results/results.md
 ```

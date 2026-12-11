@@ -364,8 +364,8 @@
     {
       "id": "mix-03",
       "category": "mixed",
-      "prompt": "حوّل الأرقام التالية إلى أرقام لاتينية (0-9) واكتبها متصلة: ٠٧٩٥٨٢٤٣١٦",
-      "scorer": { "type": "exact", "answers": ["0795824316"], "strict": true },
+      "prompt": "حوّل الأرقام التالية إلى أرقام لاتينية (0-9) واكتبها متصلة: ٠٧٩٠٠٠١٢٣٤",
+      "scorer": { "type": "exact", "answers": ["0790001234"], "strict": true },
       "why": "Arabic-Indic to Latin digits, a daily task in forms. The scorer is strict: echoing the Arabic-Indic digits fails."
     },
     {

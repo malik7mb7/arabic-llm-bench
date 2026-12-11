@@ -27,9 +27,9 @@ test("exact: allowed answers, labels, short sentences and markdown", () => {
 });
 
 test("exact strict: digits must be the requested kind", () => {
-  const latin = { type: "exact", answers: ["0795824316"], strict: true };
-  yes(latin, "0795824316", "`0795824316`", "0795824316.", "الجواب: 0795824316");
-  no(latin, "٠٧٩٥٨٢٤٣١٦", "079 582 4316");
+  const latin = { type: "exact", answers: ["0790001234"], strict: true };
+  yes(latin, "0790001234", "`0790001234`", "0790001234.", "الجواب: 0790001234");
+  no(latin, "٠٧٩٠٠٠١٢٣٤", "079 000 1234");
   const arabic = { type: "exact", answers: ["٢٠٢٦/٠٣/١٥"], strict: true };
   yes(arabic, "٢٠٢٦/٠٣/١٥");
   no(arabic, "2026/03/15");
